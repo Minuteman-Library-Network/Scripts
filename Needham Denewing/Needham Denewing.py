@@ -284,7 +284,7 @@ def main():
           AND i.icode1 NOT IN ('160','166')
 
         GROUP BY 1
-        HAVING MIN(DATE_TRUNC('MONTH', rmi.creation_date_gmt)) = (DATE_TRUNC('MONTH',CURRENT_DATE) - INTERVAL '4 months')
+        HAVING MIN(DATE_TRUNC('MONTH', rmi.creation_date_gmt)) < (DATE_TRUNC('MONTH',CURRENT_DATE) - INTERVAL '5 months')
       )
 
       SELECT
@@ -336,9 +336,8 @@ def main():
 
       WHERE i.location_code ~ '^nee[a-z]n'
         AND i.icode1 NOT IN ('160','166')
-        AND DATE_TRUNC('MONTH', rmi.creation_date_gmt) >= (DATE_TRUNC('MONTH',CURRENT_DATE) - INTERVAL '4 months') 
     
-      ORDER BY TRIM(REPLACE(ip.call_number,'|a',''))
+      ORDER BY i.icode1, bp.best_author_norm, TRIM(REPLACE(ip.call_number,'|a',''))
     """
     item_list = run_query(query)
 
@@ -346,14 +345,13 @@ def main():
     excel_file =  "/Scripts/Needham Denewing/Temp Files/neeDenewing{}.xlsx".format(date.today())
     excel_file = excel_writer(item_list, excel_file)
     
-    '''
     # initialize Sierra API
     sierra_api = init_api()
     # for each item in the error_query results, check it in again
     for rownum, row in enumerate(item_list):
-        mod_item(str(row[7]), str(row[8]), sierra_api)
-    '''
-
+        #stripping rightmost character from location code sent to function, should be 'n' for new
+        mod_item(str(row[7]), str(row[8])[:-1], sierra_api)
+    
     # send email
     email_subject = "Needham Denewed Items"
     email_message = """***This is an automated email***
